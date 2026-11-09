@@ -113,7 +113,7 @@ export function Tabs<T extends string>({ value, tabs, onChange }: { value: T; ta
   )
 }
 
-export function Menu({ label, children, align = 'left', className = 'btn' }: { label: ReactNode; children: (close: () => void) => ReactNode; align?: 'left' | 'right'; className?: string }) {
+export function Menu({ label, children, align = 'left', className = 'btn', up }: { label: ReactNode; children: (close: () => void) => ReactNode; align?: 'left' | 'right'; className?: string; up?: boolean }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -125,7 +125,7 @@ export function Menu({ label, children, align = 'left', className = 'btn' }: { l
   return (
     <div className="relative" ref={ref}>
       <button className={`${className} ${open ? '!bg-panel3' : ''}`} onClick={() => setOpen(!open)}>{label}</button>
-      {open && <div className={`anim-pop absolute z-40 mt-1.5 min-w-56 rounded-lg border border-line bg-panel p-1 ${align === 'right' ? 'right-0' : 'left-0'}`} style={{ boxShadow: 'var(--shadow-lg)' }}>{children(() => setOpen(false))}</div>}
+      {open && <div className={`anim-pop absolute z-40 ${up ? 'bottom-full mb-1.5' : 'mt-1.5'} min-w-56 rounded-lg border border-line bg-panel p-1 ${align === 'right' ? 'right-0' : 'left-0'}`} style={{ boxShadow: 'var(--shadow-lg)' }}>{children(() => setOpen(false))}</div>}
     </div>
   )
 }

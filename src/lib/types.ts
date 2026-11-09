@@ -214,6 +214,10 @@ export interface Project {
   design?: DesignDoc
   versions: Version[]
   comments: Comment[]
+  /** projet marqué comme favori */
+  favorite?: boolean
+  /** date de mise à la corbeille (suppression définitive après 30 jours) */
+  trashedAt?: number
 }
 
 export interface Template {

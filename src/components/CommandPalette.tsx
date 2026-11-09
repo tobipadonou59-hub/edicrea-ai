@@ -27,6 +27,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       { id: 'lib', label: 'Bibliothèque de ressources', group: 'Aller à', icon: FolderOpen, run: () => s.go({ name: 'library' }) },
       { id: 'hist', label: 'Historique', group: 'Aller à', icon: History, run: () => s.go({ name: 'history' }) },
       { id: 'set', label: 'Paramètres', group: 'Aller à', icon: Settings, run: () => s.go({ name: 'settings' }) },
+      { id: 'acc', label: 'Mon compte', group: 'Aller à', icon: Settings, run: () => s.go({ name: 'account' }) },
+      { id: 'trash', label: 'Corbeille', group: 'Aller à', icon: Settings, run: () => s.go({ name: 'trash' }) },
       { id: 'ai', label: s.assistantOpen ? 'Fermer l’assistant IA' : 'Ouvrir l’assistant IA', group: 'Actions', icon: Bot, hint: 'Ctrl J', run: () => s.setAssistant(!s.assistantOpen) },
       { id: 'theme', label: s.settings.theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre', group: 'Actions', icon: Moon, run: () => s.setSettings({ theme: s.settings.theme === 'dark' ? 'light' : 'dark' }) },
     ]

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BookOpen, Image as ImageIcon, PenTool, Copy, Trash2, Upload, Plus, FileText, Palette, Type, Search, KeyRound, Moon, Sun, ExternalLink, LayoutGrid, List, MoreHorizontal, FolderOpen, LayoutTemplate, History as HistoryIcon, Sparkles, ArrowRight, Check, Shield, Database, Cpu, FileUp, Clock, Monitor } from 'lucide-react'
+import { BookOpen, Image as ImageIcon, PenTool, Copy, Trash2, Upload, Plus, FileText, Palette, Type, Search, KeyRound, Moon, Sun, ExternalLink, LayoutGrid, List, MoreHorizontal, FolderOpen, LayoutTemplate, History as HistoryIcon, Sparkles, ArrowRight, Check, Shield, Database, Cpu, FileUp, Clock, Monitor, Pencil, Star } from 'lucide-react'
 import { useStore, type ProjectMeta } from '../lib/store'
 import { POSTER_FORMATS, BOOK_FORMATS } from '../lib/defaults'
 import { readAsDataURL } from '../lib/importers'
@@ -18,30 +18,33 @@ const ago = (t: number) => { const d = (Date.now() - t) / 1000; return d < 60 ? 
 const wrap = 'mx-auto w-full max-w-[1320px] px-4 py-6 md:px-8 md:py-8'
 
 function ProjectMenu({ m }: { m: ProjectMeta }) {
-  const { deleteProject, duplicateProject, openProject } = useStore()
+  const { trashProject, duplicateProject, openProject, renameProject, toggleFavorite } = useStore()
   return (
     <Menu label={<MoreHorizontal size={15} />} align="right" className="btn-icon">
       {(close) => <>
         <MenuItem icon={ExternalLink} onClick={() => { close(); void openProject(m.id) }}>Ouvrir</MenuItem>
+        <MenuItem icon={Pencil} onClick={() => { close(); const n = prompt('Nouveau nom du projet :', m.name); if (n && n.trim()) void renameProject(m.id, n) }}>Renommer</MenuItem>
+        <MenuItem icon={Star} onClick={() => { close(); void toggleFavorite(m.id) }}>{m.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}</MenuItem>
         <MenuItem icon={Copy} onClick={() => { close(); void duplicateProject(m.id) }}>Dupliquer</MenuItem>
         <MenuSep />
-        <MenuItem icon={Trash2} danger onClick={() => { close(); if (confirm(`Supprimer « ${m.name} » ? Cette action est définitive.`)) void deleteProject(m.id) }}>Supprimer</MenuItem>
+        <MenuItem icon={Trash2} danger onClick={() => { close(); void trashProject(m.id) }}>Mettre à la corbeille</MenuItem>
       </>}
     </Menu>
   )
 }
 
 function ProjectCard({ m }: { m: ProjectMeta }) {
-  const { openProject } = useStore()
+  const { openProject, toggleFavorite } = useStore()
   const K = KIND[m.kind]
   return (
-    <div className="group overflow-hidden rounded-xl border border-line bg-panel transition hover:-translate-y-0.5 hover:border-line2" style={{ boxShadow: 'var(--shadow)' }}>
+    <div className="group relative overflow-hidden rounded-xl border border-line bg-panel transition hover:-translate-y-0.5 hover:border-line2" style={{ boxShadow: 'var(--shadow)' }}>
       <button className="canvas-bg relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden p-4" onClick={() => void openProject(m.id)}>
         {m.thumb ? <img src={m.thumb} className="paper-shadow max-h-full max-w-full rounded-[2px] object-contain transition group-hover:scale-[1.02]" /> : (
           <div className={`flex h-full w-full items-center justify-center rounded-lg bg-gradient-to-br ${K.grad}`}><K.icon size={34} style={{ color: K.color }} strokeWidth={1.5} /></div>
         )}
         <span className="absolute left-2.5 top-2.5 inline-flex h-[22px] items-center gap-1 rounded-md bg-black/55 px-1.5 text-[10.5px] font-semibold text-white backdrop-blur"><K.icon size={11} style={{ color: K.color }} />{K.label}</span>
       </button>
+      <button className={`absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-md bg-black/45 backdrop-blur transition ${m.favorite ? 'text-[#f5c451] opacity-100' : 'text-white/80 opacity-0 group-hover:opacity-100'}`} data-tip={m.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} onClick={() => void toggleFavorite(m.id)}><Star size={14} fill={m.favorite ? 'currentColor' : 'none'} /></button>
       <div className="flex items-start gap-2 border-t border-line p-3">
         <div className="min-w-0 flex-1 cursor-pointer" onClick={() => void openProject(m.id)}>
           <div className="truncate text-[13.5px] font-semibold">{m.name}</div>
@@ -264,9 +267,12 @@ export function ProjectList({ filter }: { filter: 'book' | 'poster' | 'cover' | 
   const [client, setClient] = useState('')
   const [mode, setMode] = useState<'grid' | 'list'>('grid')
   const [sort, setSort] = useState<'recent' | 'name' | 'created'>('recent')
+  const [fav, setFav] = useState(false)
   const list = index
+    .filter((m) => !fav || m.favorite)
     .filter((m) => (filter === 'all' || (filter === 'cover' ? m.kind === 'book' && m.thumb : m.kind === filter)) && (!q || m.name.toLowerCase().includes(q.toLowerCase())) && (!client || m.client === client))
-    .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'fr') : sort === 'created' ? b.createdAt - a.createdAt : b.updatedAt - a.updatedAt)
+    .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : sort === 'created' ? b.createdAt - a.createdAt : b.updatedAt - a.updatedAt))
+    .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite))
   const clients = [...new Set(index.map((m) => m.client).filter(Boolean))]
   const meta = { book: ['Mes livres', 'Romans, manuels, guides et publications en cours.'], poster: ['Mes affiches', 'Affiches et visuels pour l’impression et les réseaux.'], cover: ['Mes couvertures', 'Couvertures conçues à l’étape 5 de vos livres.'], design: ['Mes créations', 'Compositions libres du studio graphique.'], all: ['Tous les projets', 'L’ensemble de votre espace de travail.'] }[filter]
   return (
@@ -276,6 +282,7 @@ export function ProjectList({ filter }: { filter: 'book' | 'poster' | 'cover' | 
         <div className="relative w-full sm:w-72"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle" /><input className="input !pl-8" placeholder="Rechercher un projet…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         {clients.length > 0 && <select className="input !w-48" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Tous les clients</option>{clients.map((c) => <option key={c}>{c}</option>)}</select>}
         <select className="input !w-48" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="recent">Modifiés récemment</option><option value="created">Créés récemment</option><option value="name">Nom (A → Z)</option></select>
+        <button className={`chip !h-9 !px-3 ${fav ? '!border-[#f5c451]/60 !text-[#f5c451]' : ''}`} onClick={() => setFav(!fav)}><Star size={13} fill={fav ? 'currentColor' : 'none'} /> Favoris</button>
         <div className="flex-1" />
         <span className="text-[12px] text-subtle">{list.length} projet(s)</span>
         <Seg value={mode} onChange={setMode} options={[{ v: 'grid', label: <LayoutGrid size={14} />, tip: 'Grille' }, { v: 'list', label: <List size={14} />, tip: 'Liste' }]} />

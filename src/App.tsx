@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, Plus, BookOpen, Image as ImageIcon, BookMarked, PenTool, LayoutTemplate, FolderOpen, Bot, Settings as Cog, History as HistoryIcon, Moon, Sun, Undo2, Redo2, GitBranch, MessageSquare, ChevronRight, Check, Search, Sparkles, CircleAlert, Info, X, PanelLeftClose, PanelLeftOpen, Loader2, Menu as MenuIcon, Download, HelpCircle } from 'lucide-react'
+import { LayoutDashboard, Plus, BookOpen, Image as ImageIcon, BookMarked, PenTool, LayoutTemplate, FolderOpen, Bot, Settings as Cog, History as HistoryIcon, Moon, Sun, Undo2, Redo2, GitBranch, MessageSquare, ChevronRight, Check, Search, Sparkles, CircleAlert, Info, X, PanelLeftClose, PanelLeftOpen, Loader2, Menu as MenuIcon, Download, HelpCircle, Trash2, Cloud, CloudOff, UserRound, LogOut, Users, RefreshCw, ChevronsUpDown } from 'lucide-react'
 import { useStore, type View } from './lib/store'
 import { Dashboard, NewProject, ProjectList, Templates, Library, History, Settings } from './components/pages'
 import BookWorkflow from './components/book/BookWorkflow'
@@ -8,6 +8,8 @@ import GraphicEditor from './components/editor/GraphicEditor'
 import Assistant from './components/Assistant'
 import CommandPalette from './components/CommandPalette'
 import { HelpPage } from './components/Help'
+import { AuthScreen, AccountPage, TrashPage } from './components/Auth'
+import { Menu as DropMenu, MenuItem, MenuSep } from './components/ui'
 import InstallDialog from './components/InstallDialog'
 import { useInstall } from './lib/pwa'
 import { diffWords } from './lib/corrector'
@@ -28,6 +30,7 @@ const NAV: { group: string; items: { v: View; label: string; icon: typeof BookOp
     { v: { name: 'library' }, label: 'Bibliothèque', icon: FolderOpen },
     { v: { name: 'history' }, label: 'Historique', icon: HistoryIcon },
     { v: { name: 'help' }, label: 'Guides et aide', icon: HelpCircle },
+    { v: { name: 'trash' }, label: 'Corbeille', icon: Trash2 },
   ] },
 ]
 
@@ -43,10 +46,10 @@ export default function App() {
   const inst = useInstall()
   useEffect(() => { setDrawer(false) }, [s.view])
   useEffect(() => {
-    if (!s.ready) return
+    if (!s.ready || s.needAuth) return
     const q = new URLSearchParams(location.search).get('new')
     if (q === 'book' || q === 'poster' || q === 'design') { history.replaceState(null, '', '/'); void s.createProject(q, q === 'book' ? 'Nouveau livre' : q === 'poster' ? 'Nouvelle affiche' : 'Nouvelle création') }
-  }, [s.ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.ready, s.needAuth]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void s.init() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     document.documentElement.classList.toggle('dark', s.settings.theme === 'dark'); document.documentElement.dataset.theme = s.settings.theme
@@ -72,6 +75,7 @@ export default function App() {
       <Logo /><Loader2 size={18} className="animate-spin" />
     </div>
   )
+  if (s.needAuth) return <AuthScreen />
 
   return (
     <div className="flex h-full">
@@ -99,7 +103,7 @@ export default function App() {
                       className={`relative flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] transition-colors ${rail ? 'justify-center' : 'px-2.5'} ${on ? 'bg-panel3 font-medium text-ink' : 'text-muted hover:bg-panel2 hover:text-ink'}`}>
                       {on && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-accent" />}
                       <n.icon size={16} className={`shrink-0 ${on ? 'text-accent' : ''}`} />
-                      {!rail && <><span className="flex-1 text-left">{n.label}</span>{n.count && n.count(kinds) > 0 && <span className="text-[11px] tabular-nums text-subtle">{n.count(kinds)}</span>}</>}
+                      {!rail && <><span className="flex-1 text-left">{n.label}</span>{n.count && n.count(kinds) > 0 && <span className="text-[11px] tabular-nums text-subtle">{n.count(kinds)}</span>}{n.v.name === 'trash' && s.trash.length > 0 && <span className="text-[11px] tabular-nums text-subtle">{s.trash.length}</span>}</>}
                     </button>
                   )
                 })}
@@ -119,12 +123,7 @@ export default function App() {
           {!inst.installed && <SideBtn rail={rail} icon={Download} label="Installer l’application" onClick={() => setInstall(true)} />}
           <SideBtn rail={rail} icon={Cog} label="Paramètres" on={s.view.name === 'settings'} onClick={() => s.go({ name: 'settings' })} />
           {collapsed && !inProject && <SideBtn rail icon={PanelLeftOpen} label="Déplier" onClick={() => setCollapsed(false)} />}
-          {!rail && (
-            <div className="mt-1 flex items-center gap-2.5 border-t border-line px-1.5 pt-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-accent to-[#8a6a33] text-[11px] font-bold text-accent-ink">{(s.settings.userName || 'M').slice(0, 1).toUpperCase()}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-medium">{s.settings.userName || 'Moi'}</span><span className="block text-[11px] text-subtle">Espace personnel</span></span>
-            </div>
-          )}
+          <div className={`mt-1 border-t border-line pt-2 ${rail ? 'flex justify-center' : ''}`}><UserMenu rail={rail} /></div>
         </div>
       </aside>
 
@@ -147,6 +146,8 @@ export default function App() {
             {s.view.name === 'history' && <History />}
             {s.view.name === 'settings' && <Settings />}
             {s.view.name === 'help' && <HelpPage />}
+            {s.view.name === 'account' && <AccountPage />}
+            {s.view.name === 'trash' && <TrashPage />}
           </div>
         )}
       </main>
@@ -295,5 +296,30 @@ function ProjectView() {
         )}
       </div>
     </div>
+  )
+}
+
+/** Compte connecté : profil, synchronisation, changement de compte, déconnexion. */
+function UserMenu({ rail }: { rail: boolean }) {
+  const s = useStore()
+  const a = s.account
+  const name = a?.name || s.settings.userName || 'Invité'
+  const sub = a ? (a.kind === 'cloud' ? (s.syncError ? 'Synchronisation en échec' : s.syncing ? 'Synchronisation…' : 'Compte en ligne') : 'Compte local') : 'Sans compte'
+  const av = <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white" style={{ background: `linear-gradient(135deg, ${a?.color || '#d4a24c'}, ${a?.color || '#8a6a33'}aa)` }}>{name.slice(0, 1).toUpperCase()}{a?.kind === 'cloud' && <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--panel)] ${s.syncError ? 'bg-danger' : s.syncing ? 'bg-warn' : 'bg-ok'}`} />}</span>
+  return (
+    <DropMenu align="left" up className={rail ? 'flex h-9 w-9 items-center justify-center rounded-md hover:bg-panel2' : 'flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left hover:bg-panel2'}
+      label={rail ? av : <>{av}<span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-medium">{name}</span><span className={`block truncate text-[11px] ${s.syncError ? 'text-danger' : 'text-subtle'}`}>{sub}</span></span><ChevronsUpDown size={14} className="text-subtle" /></>}>
+      {(close) => <>
+        <div className="px-3 py-2"><div className="truncate text-[13px] font-semibold">{name}</div><div className="truncate text-[11.5px] text-subtle">{a?.email || sub}</div></div>
+        <MenuSep />
+        <MenuItem icon={UserRound} onClick={() => { close(); s.go({ name: 'account' }) }}>Mon compte</MenuItem>
+        {a?.kind === 'cloud' && <MenuItem icon={s.syncError ? CloudOff : RefreshCw} onClick={() => { close(); void s.syncNow() }}>Synchroniser maintenant</MenuItem>}
+        {!a && <MenuItem icon={Cloud} onClick={() => { close(); void s.signOut() }}>Créer un compte / se connecter</MenuItem>}
+        <MenuItem icon={Trash2} onClick={() => { close(); s.go({ name: 'trash' }) }}>Corbeille{s.trash.length ? ` (${s.trash.length})` : ''}</MenuItem>
+        <MenuSep />
+        {a && <MenuItem icon={Users} onClick={() => { close(); void s.signOut() }}>Changer de compte</MenuItem>}
+        {a && <MenuItem icon={LogOut} danger onClick={() => { close(); void s.signOut() }}>Se déconnecter</MenuItem>}
+      </>}
+    </DropMenu>
   )
 }
