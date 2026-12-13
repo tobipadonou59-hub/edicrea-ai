@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Sparkles, ArrowLeft, ImagePlus, X, Wand2, Image as ImageIcon, LayoutGrid, Pencil, FileText } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { Sparkles, ArrowLeft, ImagePlus, X, Wand2, Image as ImageIcon, LayoutGrid, Pencil, FileText, Box } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { GRAPHIC_STYLES, POSTER_FORMATS, POSTER_KINDS } from '../../lib/defaults'
 import { readAsDataURL } from '../../lib/importers'
@@ -10,6 +10,7 @@ import ImageGenDialog from '../ImageGenDialog'
 import type { PosterData } from '../../lib/types'
 import { EmptyState, Field, Spinner, Toggle, FileButton } from '../ui'
 import GraphicEditor from '../editor/GraphicEditor'
+const Showroom = lazy(() => import('../showroom/Showroom'))
 
 export default function PosterStudio() {
   const project = useStore((s) => s.project)!
@@ -23,6 +24,7 @@ export default function PosterStudio() {
   const [genArt, setGenArt] = useState(!!imageReady())
   const [artPrompt, setArtPrompt] = useState(false)
   const [editing, setEditing] = useState(!!poster.design)
+  const [show, setShow] = useState(false)
   const setB = (p: Partial<PosterData['brief']>) => update((pp) => { Object.assign(pp.poster!.brief, p) }, { undoable: false })
 
   const extract = async () => {
@@ -87,6 +89,8 @@ export default function PosterStudio() {
       <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel2 px-3 text-[12.5px]">
         <button className="btn" onClick={() => setEditing(false)}><ArrowLeft size={14} /> Brief et propositions</button>
         <span className="truncate text-muted">{POSTER_FORMATS[poster.format]?.label}{poster.design.bleedMm ? ` · fonds perdus ${poster.design.bleedMm} mm (repères rouges)` : ''}</span>
+        <button className="btn-accent ml-auto !h-7 !px-2.5 text-[12px]" onClick={() => setShow(true)} title="Affiche encadrée en 3D, pilotable depuis votre téléphone"><Box size={13} /> Vitrine 3D</button>
+        {show && <Suspense fallback={null}><Showroom onClose={() => setShow(false)} /></Suspense>}
       </div>
       <div className="min-h-0 flex-1">
         <GraphicEditor key={project.id + poster.design.width} doc={poster.design} name={project.name} kind="poster" onSave={(json, thumb, doc) => update((p) => { p.poster!.design = { ...doc, json }; if (thumb) p.thumb = thumb }, { undoable: false })} />

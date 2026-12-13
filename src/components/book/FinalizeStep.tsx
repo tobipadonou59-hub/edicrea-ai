@@ -1,24 +1,15 @@
-import { useEffect, useState } from 'react'
-import { StaticCanvas, type FabricObject } from 'fabric'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { jsPDF } from 'jspdf'
-import { CheckCircle2, AlertTriangle, XCircle, FileDown, Printer, MousePointerClick, FileType2, Package, Image as ImageIcon, RefreshCcw, Eye, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, XCircle, FileDown, Printer, MousePointerClick, FileType2, Package, Image as ImageIcon, RefreshCcw, Eye, ChevronLeft, ChevronRight, Download, Box } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { exportBookPdf, exportDocx, preflight, download, slug, drawCropMarks, type Check } from '../../lib/exportBook'
 import { Spinner, Toggle } from '../ui'
 import { useLayout, metaOf } from './useLayout'
 import { PageView } from './PageView'
-import '../../graphics/setup'
+import { renderDesign } from '../../graphics/render'
 
-async function renderCover(json: unknown, w: number, h: number, mult: number, region?: { left: number; top: number; width: number; height: number }) {
-  const el = document.createElement('canvas')
-  const sc = new StaticCanvas(el, { width: w, height: h })
-  await sc.loadFromJSON(json as Record<string, unknown>)
-  sc.getObjects().forEach((o) => { if ((o as FabricObject & { edRole?: string }).edRole === 'guide') o.visible = false })
-  sc.renderAll()
-  const url = sc.toDataURL({ format: 'jpeg', quality: 0.95, multiplier: mult, ...(region || {}) })
-  sc.dispose()
-  return url
-}
+const renderCover = renderDesign
+const Showroom = lazy(() => import('../showroom/Showroom'))
 
 export default function FinalizeStep() {
   const project = useStore((s) => s.project)!
@@ -35,6 +26,7 @@ export default function FinalizeStep() {
   const [front, setFront] = useState<string>('')
   const [spine, setSpine] = useState<string>('')
   const [flip, setFlip] = useState(0)
+  const [show, setShow] = useState(false)
   const d = book.cover.design
 
   useEffect(() => { if (res) void preflight(book.blocks, res, L, meta, !!d).then(setChecks) }, [res]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -76,7 +68,8 @@ export default function FinalizeStep() {
         <div className="space-y-6">
           {/* Prévisualisation réaliste */}
           <div className="card overflow-hidden">
-            <div className="panel-title justify-between"><span className="flex items-center gap-2"><Eye size={14} /> Prévisualisation réaliste</span><span className="text-[11px] font-normal text-subtle">{L.width} × {L.height} mm · {pages.length} pages</span></div>
+            <div className="panel-title justify-between"><span className="flex items-center gap-2"><Eye size={14} /> Prévisualisation réaliste</span><span className="flex items-center gap-3"><span className="text-[11px] font-normal text-subtle">{L.width} × {L.height} mm · {pages.length} pages</span><button className="btn-accent !h-7 !px-2.5 text-[12px]" onClick={() => setShow(true)} title="Livre en 3D, pilotable depuis votre téléphone"><Box size={13} /> Vitrine 3D</button></span></div>
+            {show && <Suspense fallback={null}><Showroom onClose={() => setShow(false)} /></Suspense>}
             <div className="canvas-bg flex min-h-[380px] flex-wrap items-center justify-center gap-14 p-10">
               <div style={{ perspective: 1400 }}>
                 <div className="relative" style={{ transform: 'rotateY(-24deg) rotateX(3deg)', transformStyle: 'preserve-3d', width: 220, height: (220 * L.height) / L.width }}>

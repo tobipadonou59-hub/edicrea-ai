@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import RemoteApp from './components/showroom/RemoteApp.tsx'
 import { registerServiceWorker } from './lib/pwa'
 
 registerServiceWorker()
@@ -22,8 +23,12 @@ if (splash) {
   window.addEventListener('keydown', onKey)
 }
 
+// Mode télécommande (téléphone) : ?remote=CODE — pas de compte, pas d'écran d'ouverture.
+const remote = new URLSearchParams(location.search).get('remote')
+if (remote !== null) document.getElementById('splash')?.remove()
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {remote !== null ? <RemoteApp initialCode={remote} /> : <App />}
   </StrictMode>,
 )

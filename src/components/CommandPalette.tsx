@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, LayoutDashboard, Plus, BookOpen, Image as ImageIcon, PenTool, BookMarked, LayoutTemplate, FolderOpen, History, Settings, Bot, Moon, FileText, CornerDownLeft, type LucideIcon } from 'lucide-react'
+import { Search, LayoutDashboard, Plus, BookOpen, Image as ImageIcon, PenTool, BookMarked, LayoutTemplate, FolderOpen, History, Settings, Bot, Moon, FileText, CornerDownLeft, Smartphone, type LucideIcon } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { STEPS } from './book/steps'
 
@@ -18,6 +18,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       { id: 'new-poster', label: 'Nouvelle affiche', group: 'Créer', icon: ImageIcon, run: () => void s.createProject('poster', 'Nouvelle affiche') },
       { id: 'new-design', label: 'Nouvelle création graphique', group: 'Créer', icon: PenTool, run: () => void s.createProject('design', 'Nouvelle création') },
       { id: 'new', label: 'Nouveau projet…', group: 'Créer', icon: Plus, run: () => s.go({ name: 'new' }) },
+      { id: 'remote', label: 'Utiliser ce téléphone comme télécommande (Vitrine 3D)', group: 'Aller à', icon: Smartphone, run: () => { location.href = location.pathname + '?remote=' } },
       { id: 'dash', label: 'Tableau de bord', group: 'Aller à', icon: LayoutDashboard, run: () => s.go({ name: 'dashboard' }) },
       { id: 'books', label: 'Mes livres', group: 'Aller à', icon: BookOpen, run: () => s.go({ name: 'list', filter: 'book' }) },
       { id: 'posters', label: 'Mes affiches', group: 'Aller à', icon: ImageIcon, run: () => s.go({ name: 'list', filter: 'poster' }) },

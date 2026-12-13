@@ -8,11 +8,12 @@ export function metaOf(book: BookData) {
 }
 
 /** Calcule la pagination (en différé pour rester fluide pendant la saisie). */
-export function useLayout(book: BookData) {
+export function useLayout(book: BookData | null) {
   const [res, setRes] = useState<LayoutResult | null>(null)
   const [busy, setBusy] = useState(true)
   useEffect(() => {
     let cancel = false
+    if (!book) { setBusy(false); return }
     setBusy(true)
     const t = setTimeout(async () => {
       await loadFonts()
@@ -23,6 +24,6 @@ export function useLayout(book: BookData) {
       if (!cancel) { setRes(r); setBusy(false) }
     }, 250)
     return () => { cancel = true; clearTimeout(t) }
-  }, [book.blocks, book.styles, book.layout, book.cover.info.title, book.cover.info.subtitle, book.cover.info.author, book.cover.info.publisher]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [book?.blocks, book?.styles, book?.layout, book?.cover.info.title, book?.cover.info.subtitle, book?.cover.info.author, book?.cover.info.publisher]) // eslint-disable-line react-hooks/exhaustive-deps
   return { res, busy }
 }
